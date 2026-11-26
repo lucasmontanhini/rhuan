@@ -1,7 +1,7 @@
 # Rhuan 🥶
 
 Visualizador de música estilo YouTube: a foto pulsa no grave, com chamas, espectro circular e partículas.
-Bandeiras na lateral trocam entre o tema **EUA** (roxo, phonk) e **CHINA** (vermelho brega, pisadinha).
+Bandeiras na lateral trocam entre os temas **EUA** (roxo, phonk), **CHINA** (vermelho brega, pisadinha) e **BRASIL** (verde e amarelo, funk).
 
 ## Rodar
 

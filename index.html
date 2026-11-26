@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rhuan 🥶</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@600;700&family=ZCOOL+KuaiLe&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@600;700&family=ZCOOL+KuaiLe&family=Ma+Shan+Zheng&family=Bungee&display=swap" rel="stylesheet">
 <style>
   :root { --kick: 0; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -103,6 +103,33 @@
   #hint.hide { opacity: 0; animation: none; }
   @keyframes blink { 50% { transform: translateX(-50%) scale(1.06); box-shadow: 0 0 25px rgba(255,255,255,.5); } }
 
+  /* ---------- Tema BRASIL ---------- */
+  body[data-theme=brasil] { background: #002a10; }
+  body[data-theme=brasil] #title {
+    font-family: 'Bungee', 'Bebas Neue', sans-serif; letter-spacing: .02em; font-size: clamp(48px, 10vh, 130px);
+    text-shadow: none;
+    filter: drop-shadow(5px 5px 0 #002776) drop-shadow(0 0 calc(12px + var(--kick) * 34px) #ffdf00);
+  }
+  body[data-theme=brasil] #title .txt {
+    background: linear-gradient(180deg, #fff9b0 0%, #ffdf00 40%, #26d95a 60%, #009c3b 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: 2px #002776;
+  }
+  body[data-theme=brasil] #title .emoji { filter: drop-shadow(0 0 18px #ffdf00); animation-duration: .45s; }
+  body[data-theme=brasil] .flag.active { border-color: #ffdf00; box-shadow: 0 0 22px rgba(0,200,80,.9); }
+  body[data-theme=brasil] #hud { color: #fff6a0; text-shadow: 0 0 10px #00c851; }
+  body[data-theme=brasil] #fill { background: linear-gradient(90deg, #009c3b, #ffdf00, #002776); box-shadow: 0 0 12px #ffdf00; }
+  body[data-theme=brasil] #ticker {
+    display: block; transform: rotate(2deg) scale(1.05);
+    background: repeating-linear-gradient(90deg, #009c3b 0 40px, #ffdf00 40px 80px);
+    border-color: #002776; box-shadow: 0 0 30px rgba(0,220,90,.7);
+  }
+  body[data-theme=brasil] #ticker .track {
+    font-family: 'Bungee', sans-serif; font-size: 24px; color: #fff;
+    -webkit-text-stroke: 1.5px #002776; text-shadow: 3px 3px 0 #002776; animation-duration: 9s;
+  }
+  .flag:nth-child(3) svg { animation-delay: -.6s; }
+
   #toast {
     position: fixed; right: 20px; bottom: 20px; z-index: 9; opacity: 0; transition: opacity .3s;
     font-family: 'Rajdhani', sans-serif; font-weight: 700; color: #fff; letter-spacing: .15em;
@@ -117,6 +144,7 @@
 <nav id="flags">
   <button class="flag active" data-theme="eua" title="EUA"><svg id="flag-eua" viewBox="0 0 190 100"></svg><span>EUA</span></button>
   <button class="flag" data-theme="china" title="China"><svg id="flag-china" viewBox="0 0 30 20"></svg><span>CHINA</span></button>
+  <button class="flag" data-theme="brasil" title="Brasil"><svg id="flag-brasil" viewBox="0 0 100 70"></svg><span>BRASIL</span></button>
 </nav>
 
 <div id="ticker"><div class="track"></div></div>
@@ -145,7 +173,21 @@ const THEMES = {
     aura: '#ffcc33', ring: '255,220,100', ringGlow: '#ff3b00',
     spec: [0, 55], wave: '255,240,140', shock: '255,200,60', shockGlow: '#ff2200', flash: '255,210,80',
     dots: [48, 35, 0], sparkHues: [[45, 15], [0, 15]]
+  },
+  brasil: {
+    img: 'assets/rhuan-brasil.png', song: 'assets/musica-brasil.mp3',
+    track: 'Niack · Na Raba Toma Tapão (DJ Markim WF)',
+    headFrac: 0.25, ringFrac: 0.27,
+    aura: '#ffdf00', ring: '255,230,60', ringGlow: '#00e65c',
+    spec: [50, 90], wave: '120,190,255', shock: '60,255,130', shockGlow: '#ffdf00', flash: '255,240,120',
+    dots: [55, 140, 215], sparkHues: [[50, 15], [130, 30]],
+    beatOpt: { k: 1.8, ref: 0.08, lp: 250 },   // pega o tamborzão também
+    fadeSides: true, scale: 1.12               // a foto tem bordas retas nas laterais
   }
+};
+const TICKERS = {
+  china: ' ★ 福 ★ 一剪梅 PISADINHA REMIX ★ 中国 ★ RHUAN 🥶 ★ 福 ★ 🐉 ★ 🏮',
+  brasil: ' ⚽ BAILE DO RHUAN 🥶 ⚽ TOMA TAPÃO 🔊 PARADÃO LIGADO 🔥 DJ MARKIM WF 💸 BRASIL 💚💛'
 };
 let theme = 'eua', T = THEMES.eua;
 for (const k in THEMES) { const im = new Image(); im.src = THEMES[k].img; im.onload = () => { if (THEMES[k] === T) buildPortrait(); }; THEMES[k].image = im; }
@@ -175,7 +217,7 @@ let portrait = null, silhouette = null, pW = 0, pH = 0;
 function buildPortrait() {
   const img = T.image;
   if (!img || !img.complete || !img.naturalWidth) return;
-  pH = Math.min(H * 0.74, W * 0.9 * img.naturalHeight / img.naturalWidth);
+  pH = Math.min(H * 0.74 * (T.scale || 1), W * 0.9 * img.naturalHeight / img.naturalWidth);
   pW = pH * img.naturalWidth / img.naturalHeight;
   if (pW < 2 || pH < 2) return;
   const pc = document.createElement('canvas');
@@ -187,6 +229,14 @@ function buildPortrait() {
   const g = p.createLinearGradient(0, pH * 0.74, 0, pH);
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
   p.fillStyle = g; p.fillRect(0, 0, pW, pH);
+  if (T.fadeSides) { // some com os cortes retos da foto original
+    const gr = p.createLinearGradient(pW * 0.8, 0, pW, 0);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
+    p.fillStyle = gr; p.fillRect(pW * 0.8, pH * 0.4, pW * 0.2, pH * 0.6);
+    const gl = p.createLinearGradient(pW * 0.16, 0, 0, 0);
+    gl.addColorStop(0, 'rgba(0,0,0,0)'); gl.addColorStop(1, 'rgba(0,0,0,1)');
+    p.fillStyle = gl; p.fillRect(0, pH * 0.58, pW * 0.16, pH * 0.42);
+  }
   // aura já borrada (borrar a cada frame é caro)
   const pad = 40 * DPR;
   const flat = document.createElement('canvas');
@@ -235,6 +285,31 @@ const CN_STARS = [[5, 5, 3, -Math.PI / 2], ...[[10, 2], [12, 4], [12, 7], [10, 9
   let cn = '<rect width="30" height="20" fill="#de2910"/>';
   for (const [x, y, r, rot] of CN_STARS) cn += `<polygon fill="#ffde00" points="${starPts(x, y, r, rot).map(p => p.join(',')).join(' ')}"/>`;
   document.getElementById('flag-china').innerHTML = cn;
+  document.getElementById('flag-brasil').innerHTML =
+    '<rect width="100" height="70" fill="#009c3b"/>' +
+    '<polygon points="8.5,35 50,6 91.5,35 50,64" fill="#ffdf00"/>' +
+    '<circle cx="50" cy="35" r="17.5" fill="#002776"/>' +
+    '<path d="M33.2,31 Q50,25 66.6,38" stroke="#fff" stroke-width="3" fill="none"/>' +
+    '<g fill="#fff"><circle cx="44" cy="42" r="1"/><circle cx="50" cy="45" r="1"/><circle cx="56" cy="41" r="1"/><circle cx="47" cy="49" r="1"/><circle cx="54" cy="49" r="1"/></g>';
+})();
+
+// bandeira do Brasil em canvas (fundo tremulando)
+const brFlag = document.createElement('canvas');
+(function () {
+  brFlag.width = 700; brFlag.height = 490;
+  const g = brFlag.getContext('2d'), u = 7;
+  g.fillStyle = '#009c3b'; g.fillRect(0, 0, 700, 490);
+  g.fillStyle = '#ffdf00';
+  g.beginPath(); g.moveTo(8.5 * u, 35 * u); g.lineTo(50 * u, 6 * u); g.lineTo(91.5 * u, 35 * u); g.lineTo(50 * u, 64 * u); g.fill();
+  g.fillStyle = '#002776'; g.beginPath(); g.arc(50 * u, 35 * u, 17.5 * u, 0, 6.283); g.fill();
+  g.save(); g.beginPath(); g.arc(50 * u, 35 * u, 17.5 * u, 0, 6.283); g.clip();
+  g.strokeStyle = '#fff'; g.lineWidth = 3 * u;
+  g.beginPath(); g.moveTo(31 * u, 31 * u); g.quadraticCurveTo(50 * u, 24 * u, 69 * u, 39 * u); g.stroke();
+  g.fillStyle = '#009c3b'; g.font = `bold ${1.7 * u}px sans-serif`; g.textAlign = 'center';
+  g.save(); g.translate(50 * u, 33.3 * u); g.rotate(0.2); g.fillText('ORDEM E PROGRESSO', 0, 0); g.restore();
+  g.fillStyle = '#fff';
+  for (let i = 0; i < 22; i++) { const a = i * 2.4, r = (i % 5 + 1) * 2.4; g.beginPath(); g.arc(50 * u + Math.cos(a) * r * u * .9, 44 * u + Math.sin(a) * r * u * .35, (i % 3 ? .45 : .8) * u, 0, 6.283); g.fill(); }
+  g.restore();
 })();
 
 const cnFlag = document.createElement('canvas');
@@ -252,14 +327,15 @@ const cnFlag = document.createElement('canvas');
 //  ÁUDIO: pré-análise das batidas (sincronia exata)
 // =====================================================================
 const analyses = {};
-async function analyseTrack(url) {
+async function analyseTrack(url, opt = {}) {
+  const K = opt.k ?? 2.2, REF = opt.ref ?? 0.12, LP = opt.lp ?? 150;
   const data = await (await fetch(url)).arrayBuffer();
   const SR = 22050;
   const buf = await new OfflineAudioContext(1, 1, SR).decodeAudioData(data);
   const off = new OfflineAudioContext(1, buf.length, SR);
   const src = off.createBufferSource(); src.buffer = buf;
-  const lp1 = off.createBiquadFilter(); lp1.type = 'lowpass'; lp1.frequency.value = 150;
-  const lp2 = off.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 150;
+  const lp1 = off.createBiquadFilter(); lp1.type = 'lowpass'; lp1.frequency.value = LP;
+  const lp2 = off.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = LP;
   src.connect(lp1); lp1.connect(lp2); lp2.connect(off.destination); src.start();
   const d = (await off.startRendering()).getChannelData(0);
 
@@ -286,7 +362,7 @@ async function analyseTrack(url) {
   for (let i = R; i < n - R; i++) {
     const v = nov[i];
     const mean = (ps[i + R] - ps[i - R]) / (2 * R);
-    if (v < mean * 2.2 + novRef * 0.12) continue;
+    if (v < mean * K + novRef * REF) continue;
     let isMax = true;
     for (let j = i - L; j <= i + L; j++) if (nov[j] > v) { isMax = false; break; }
     if (!isMax) continue;
@@ -300,8 +376,8 @@ async function analyseTrack(url) {
   return { beats, env: envN, hop: hopS };
 }
 (async () => {
-  for (const k of ['eua', 'china']) {
-    try { analyses[k] = await analyseTrack(THEMES[k].song); } catch (e) { console.warn('análise falhou', k, e); }
+  for (const k of Object.keys(THEMES)) {
+    try { analyses[k] = await analyseTrack(THEMES[k].song, THEMES[k].beatOpt); } catch (e) { console.warn('análise falhou', k, e); }
   }
 })();
 
@@ -418,6 +494,10 @@ function onBeat(s) {
     for (const l of lanterns) l.av += (Math.random() - .5) * 2.4 * s;
     if (s > 0.5 || Math.random() < 0.3) firework();
   }
+  if (theme === 'brasil') {
+    if (s > 0.75) flash = 0.9;            // strobo
+    if (s > 0.6 && Math.random() < 0.5) firework();
+  }
 }
 
 // =====================================================================
@@ -470,7 +550,10 @@ function makeBolt() {
 }
 
 // ---------- coisas da China ----------
-const EMOJIS = ['🧧', '🥟', '🐉', '🐼', '🏮', '🍜', '🥢', '🀄', '🧨', '🎋', '🍚', '🍵', '🐲', '💰', '🎆', '福', '福', '🥮'];
+const EMOJI_SETS = {
+  china: ['🧧', '🥟', '🐉', '🐼', '🏮', '🍜', '🥢', '🀄', '🧨', '🎋', '🍚', '🍵', '🐲', '💰', '🎆', '福', '福', '🥮'],
+  brasil: ['⚽', '🔥', '💸', '🔊', '🥵', '🍑', '💚', '💛', '🦜', '🥥', '🎶', '💯', '🕺', '👟', '🧢', '🏖️', '😎', '🤑']
+};
 const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
 // emojis pré-renderizados (fillText a cada frame é MUITO lento)
 const sprites = {};
@@ -496,7 +579,8 @@ function sprite(ch) {
 document.fonts.load('110px "Ma Shan Zheng"', '福').then(() => { delete sprites['福']; });
 function drawSprite(ch, size) { ctx.drawImage(sprite(ch), -size / 2, -size / 2, size, size); }
 function newEmo(init) {
-  return { ch: EMOJIS[Math.floor(Math.random() * EMOJIS.length)], x: Math.random() * W, y: init ? Math.random() * H : H + 60,
+  const set = EMOJI_SETS[theme] || EMOJI_SETS.china;
+  return { ch: set[Math.floor(Math.random() * set.length)], x: Math.random() * W, y: init ? Math.random() * H : H + 60,
     v: 0.6 + Math.random() * 1.2, rot: Math.random() * 6.28, vr: (Math.random() - .5) * 0.05,
     size: 22 + Math.random() * 30, ph: Math.random() * 6.28 };
 }
@@ -504,7 +588,8 @@ const lanterns = [0.13, 0.27, 0.73, 0.87].map((x, i) => ({ x, len: [0.1, 0.2, 0.
 
 function firework() {
   const x = W * (0.12 + Math.random() * 0.76), y = H * (0.08 + Math.random() * 0.38);
-  const cols = ['#ffd700', '#ff3b30', '#fff3b0', '#ff8c00', '#ffffff'];
+  const cols = theme === 'brasil' ? ['#00ff6e', '#ffdf00', '#2f7bff', '#ffffff', '#ffdf00']
+                                  : ['#ffd700', '#ff3b30', '#fff3b0', '#ff8c00', '#ffffff'];
   const col = cols[Math.floor(Math.random() * cols.length)];
   for (let i = 0; i < 70; i++) {
     const a = Math.random() * 6.283, sp = 2 + Math.random() * 6;
@@ -536,6 +621,91 @@ function drawBgEUA(t) {
   ctx.restore();
 }
 
+// bandeira tremulando num mastro (usada pela China e pelo Brasil)
+function drawWavingFlag(flag, aspect, t, alpha, poleCols) {
+  const fh = Math.min(H * 0.82, W * 0.8 / aspect), fwid = fh * aspect;
+  const x0 = W / 2 - fwid / 2 + 30, y0 = H * 0.1;
+  const FW = flag.width, FH = flag.height;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const step = 6;
+  for (let sx = 0; sx < fwid; sx += step) {
+    const k = sx / fwid, ph = sx * 0.011 - t * 0.005;
+    const amp = (10 + bass * 26 + kick * 30) * k;
+    const dy = Math.sin(ph) * amp;
+    ctx.drawImage(flag, k * FW, 0, FW * step / fwid + 1, FH, x0 + sx, y0 + dy, step + 1, fh);
+    const sh = Math.cos(ph) * 0.22 * (k + 0.2);
+    ctx.fillStyle = sh > 0 ? `rgba(255,255,255,${sh * .5})` : `rgba(0,0,0,${-sh})`;
+    ctx.fillRect(x0 + sx, y0 + dy, step + 1, fh);
+  }
+  ctx.globalAlpha = 1;
+  const pg = ctx.createLinearGradient(x0 - 14, 0, x0, 0);
+  pg.addColorStop(0, poleCols[0]); pg.addColorStop(.5, poleCols[1]); pg.addColorStop(1, poleCols[0]);
+  ctx.fillStyle = pg; ctx.fillRect(x0 - 14, y0 - 20, 12, H);
+  ctx.fillStyle = poleCols[2]; ctx.shadowColor = poleCols[2]; ctx.shadowBlur = 20;
+  ctx.beginPath(); ctx.arc(x0 - 8, y0 - 24, 12, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+
+function drawBgBrasil(t) {
+  const c = center();
+  const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, Math.max(W, H) * 0.8);
+  g.addColorStop(0, `hsl(140, 100%, ${22 + kick * 12}%)`);
+  g.addColorStop(0.5, '#00501f'); g.addColorStop(1, '#001a08');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawWavingFlag(brFlag, 10 / 7, t, 0.85, ['#6d6d6d', '#f0f0f0', '#ffdf00']);
+  drawLasers(t);
+}
+
+// lasers de baile funk varrendo do teto
+function drawLasers(t) {
+  const cols = ['0,255,110', '255,230,0', '40,120,255', '255,255,255'];
+  const srcs = [[0, 0, 1], [W, 0, -1], [W / 2, -20, 0]];
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const L = Math.hypot(W, H) * 1.2;
+  srcs.forEach(([sx, sy, dir], si) => {
+    for (let i = 0; i < 6; i++) {
+      const base = dir === 0 ? Math.PI / 2 : (dir > 0 ? Math.PI * 0.25 : Math.PI * 0.75);
+      const a = base + Math.sin(t / (700 + si * 130) + i * 0.9) * 0.55 + (i - 2.5) * 0.08;
+      const col = cols[(i + si) % cols.length];
+      const al = 0.07 + kick * 0.35;
+      const w = 3 + kick * 5;
+      const ex = sx + Math.cos(a) * L, ey = sy + Math.sin(a) * L;
+      const gr = ctx.createLinearGradient(sx, sy, ex, ey);
+      gr.addColorStop(0, `rgba(${col},${al})`); gr.addColorStop(1, `rgba(${col},0)`);
+      ctx.strokeStyle = gr; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.lineWidth = w * 5; ctx.globalAlpha = 0.25; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  });
+  ctx.restore();
+}
+
+// paredão de caixas de som pulsando no grave
+function drawParedao(t) {
+  const u = Math.min(W, H) * 0.085;
+  ctx.save();
+  [[W * 0.03 + 100, 1], [W * 0.97 - u * 2, -1]].forEach(([x0, dir]) => {
+    for (let r = 0; r < 2; r++) for (let cI = 0; cI < 2; cI++) {
+      const x = x0 + cI * u, y = H * 0.8 - (r + 1) * u;
+      ctx.fillStyle = '#111'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+      ctx.fillRect(x, y, u - 4, u - 4); ctx.strokeRect(x, y, u - 4, u - 4);
+      const cx = x + (u - 4) / 2, cy = y + (u - 4) / 2;
+      const pump = 1 + kick * 0.22 + bass * 0.05;
+      const rr = (u * 0.38) * pump;
+      const wg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      wg.addColorStop(0, '#555'); wg.addColorStop(.35, '#1a1a1a'); wg.addColorStop(.8, '#333'); wg.addColorStop(1, '#0a0a0a');
+      ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = `rgba(${(r + cI) % 2 ? '0,255,110' : '255,223,0'},${0.5 + kick * 0.5})`;
+      ctx.lineWidth = 2 + kick * 3; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 8 + kick * 18;
+      ctx.beginPath(); ctx.arc(cx, cy, rr + 3, 0, 6.283); ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+  });
+  ctx.restore();
+}
+
 function drawBgChina(t) {
   const c = center();
   const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, Math.max(W, H) * 0.8);
@@ -543,29 +713,7 @@ function drawBgChina(t) {
   g.addColorStop(0.5, '#8a0000'); g.addColorStop(1, '#2a0000');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-  // bandeira tremulando no fundo
-  const fh = Math.min(H * 0.82, W * 0.8 / 1.5), fwid = fh * 1.5;
-  const x0 = W / 2 - fwid / 2 + 30, y0 = H * 0.1;
-  ctx.save();
-  ctx.globalAlpha = 0.9;
-  const step = 6;
-  for (let sx = 0; sx < fwid; sx += step) {
-    const k = sx / fwid, ph = sx * 0.011 - t * 0.005;
-    const amp = (10 + bass * 26 + kick * 30) * k;
-    const dy = Math.sin(ph) * amp;
-    ctx.drawImage(cnFlag, k * 600, 0, 600 * step / fwid + 1, 400, x0 + sx, y0 + dy, step + 1, fh);
-    const sh = Math.cos(ph) * 0.22 * (k + 0.2);
-    ctx.fillStyle = sh > 0 ? `rgba(255,255,255,${sh * .5})` : `rgba(0,0,0,${-sh})`;
-    ctx.fillRect(x0 + sx, y0 + dy, step + 1, fh);
-  }
-  ctx.globalAlpha = 1;
-  // mastro dourado
-  const pg = ctx.createLinearGradient(x0 - 14, 0, x0, 0);
-  pg.addColorStop(0, '#a87400'); pg.addColorStop(.5, '#ffe680'); pg.addColorStop(1, '#a87400');
-  ctx.fillStyle = pg; ctx.fillRect(x0 - 14, y0 - 20, 12, H);
-  ctx.fillStyle = '#ffd700'; ctx.shadowColor = '#ffd700'; ctx.shadowBlur = 20;
-  ctx.beginPath(); ctx.arc(x0 - 8, y0 - 24, 12, 0, 6.283); ctx.fill();
-  ctx.restore();
+  drawWavingFlag(cnFlag, 1.5, t, 0.9, ['#a87400', '#ffe680', '#ffd700']);
 
   // raios de sol girando (brega total)
   ctx.save();
@@ -714,6 +862,11 @@ function drawPandas(t) {
 //  RENDER — centro
 // =====================================================================
 function flameColor(L) {
+  if (theme === 'brasil') {
+    if (L > 0.7) return [55, 72];
+    if (L > 0.4) return [60 + (0.7 - L) * 250, 50];
+    return [215, 55];
+  }
   if (theme === 'china') {
     if (L > 0.7) return [52, 80];
     if (L > 0.4) return [25 + (L - .4) * 60, 58];
@@ -846,7 +999,7 @@ function drawPortrait(t) {
 }
 function drawVignette() {
   const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, theme === 'china' ? 'rgba(40,0,0,.55)' : 'rgba(0,0,0,.65)');
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, theme === 'china' ? 'rgba(40,0,0,.55)' : theme === 'brasil' ? 'rgba(0,20,8,.55)' : 'rgba(0,0,0,.65)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   if (flash > 0.01) { ctx.fillStyle = `rgba(${T.flash},${flash * 0.35})`; ctx.fillRect(0, 0, W, H); flash *= 0.82; }
 }
@@ -875,6 +1028,11 @@ function frame(now) {
     drawFireworks();
     drawDragon(now);
     drawEmojis(now);
+  } else if (theme === 'brasil') {
+    drawBgBrasil(now);
+    drawBgParticles(now);
+    drawFireworks();
+    drawEmojis(now);
   } else {
     drawBgEUA(now);
     drawBgParticles(now);
@@ -886,6 +1044,7 @@ function frame(now) {
   drawPortrait(now);
   drawSparks();
   if (theme === 'china') { drawLanterns(dt, now); drawPandas(now); }
+  if (theme === 'brasil') drawParedao(now);
   ctx.restore();
   drawVignette();
 
@@ -899,7 +1058,6 @@ function frame(now) {
 // =====================================================================
 const trackName = document.getElementById('trackName');
 const tickerTrack = document.querySelector('#ticker .track');
-tickerTrack.textContent = ' ★ 福 ★ 一剪梅 PISADINHA REMIX ★ 中国 ★ RHUAN 🥶 ★ 福 ★ 🐉 ★ 🏮'.repeat(4);
 trackName.textContent = T.track;
 
 function setTheme(name) {
@@ -908,6 +1066,8 @@ function setTheme(name) {
   document.body.dataset.theme = name;
   document.querySelectorAll('.flag').forEach(f => f.classList.toggle('active', f.dataset.theme === name));
   trackName.textContent = T.track;
+  if (TICKERS[name]) tickerTrack.textContent = TICKERS[name].repeat(4);
+  for (let i = 0; i < emos.length; i++) emos[i] = newEmo(true);
   buildPortrait();
   ptr = 0; lastBeat = null; prevT = 0; clkCT = -1;
   flames.length = 0; sparks.length = 0; fw.length = 0;
