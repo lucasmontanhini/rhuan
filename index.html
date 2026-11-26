@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rhuan 🥶</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@600;700&family=ZCOOL+KuaiLe&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<style>
+  :root { --kick: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0016; cursor: crosshair; }
+  body[data-theme=china] { background: #3a0000; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* ---------- Título ---------- */
+  #title {
+    position: fixed; top: 2.5vh; left: 0; right: 0; z-index: 5;
+    text-align: center; pointer-events: none;
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: clamp(56px, 11vh, 150px); letter-spacing: .08em; line-height: 1;
+    color: #fff;
+    transform: scale(calc(1 + var(--kick) * .14)) rotate(calc(var(--kick) * var(--tilt, 0deg)));
+    text-shadow:
+      0 0 calc(10px + var(--kick) * 30px) #c04bff,
+      0 0 calc(30px + var(--kick) * 60px) #8a00ff,
+      0 0 90px #5b00c9,
+      calc(var(--kick) * -8px) 0 0 rgba(0,255,255,.8),
+      calc(var(--kick) * 8px) 0 0 rgba(255,0,90,.8);
+  }
+  #title .emoji { display: inline-block; text-shadow: none; filter: drop-shadow(0 0 18px #4fd8ff); animation: wob 1.6s ease-in-out infinite; }
+  @keyframes wob { 50% { transform: rotate(-10deg) scale(1.08); } }
+
+  body[data-theme=china] #title {
+    font-family: 'ZCOOL KuaiLe', 'Bebas Neue', sans-serif; letter-spacing: .04em;
+    text-shadow: none;
+    filter: drop-shadow(0 5px 0 #7a0000) drop-shadow(0 0 calc(14px + var(--kick) * 34px) #ffcc00);
+  }
+  body[data-theme=china] #title .txt {
+    background: linear-gradient(180deg, #fffbe0 0%, #ffe14d 35%, #ffb300 55%, #fff07a 72%, #ff9800 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: 3px #c40000;
+  }
+  body[data-theme=china] #title .emoji { filter: drop-shadow(0 0 18px #ffd700); animation-duration: .8s; }
+
+  /* ---------- Bandeiras (lateral) ---------- */
+  #flags {
+    position: fixed; left: 18px; top: 50%; transform: translateY(-50%); z-index: 8;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .flag {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 10px 10px 8px; border-radius: 14px; cursor: pointer;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18);
+    backdrop-filter: blur(6px);
+    color: #fff; font-family: 'Rajdhani', sans-serif; font-weight: 700; letter-spacing: .22em; font-size: 12px;
+    transition: transform .2s, box-shadow .2s, border-color .2s, opacity .2s;
+    opacity: .7;
+  }
+  .flag:hover { opacity: 1; transform: translateX(4px) rotate(-2deg); }
+  .flag.active { opacity: 1; border-color: #fff; transform: scale(1.08); box-shadow: 0 0 22px rgba(200,120,255,.8); }
+  body[data-theme=china] .flag.active { border-color: #ffd700; box-shadow: 0 0 22px rgba(255,200,0,.9); }
+  .flag svg { width: 58px; height: 38px; border-radius: 3px; transform-origin: left center; animation: wave 2.2s ease-in-out infinite; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  .flag:nth-child(2) svg { animation-delay: -1.1s; }
+  @keyframes wave { 50% { transform: skewY(-5deg) scaleX(.95); } }
+
+  /* ---------- HUD / ticker / aviso ---------- */
+  #hud {
+    position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); z-index: 5;
+    width: min(560px, 80vw); text-align: center; pointer-events: none;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; color: #e9d8ff;
+    letter-spacing: .35em; font-size: 13px; text-transform: uppercase;
+    text-shadow: 0 0 10px #a340ff;
+  }
+  body[data-theme=china] #hud { color: #ffe680; text-shadow: 0 0 10px #ff3b00; }
+  #bar { margin-top: 10px; height: 3px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; }
+  #fill { height: 100%; width: 0; background: linear-gradient(90deg, #7b2cff, #ff2bd6, #ffb300); box-shadow: 0 0 12px #ff2bd6; }
+  body[data-theme=china] #fill { background: linear-gradient(90deg, #ff0000, #ffd700, #ff0000); box-shadow: 0 0 12px #ffd700; }
+
+  #ticker {
+    display: none; position: fixed; left: 0; right: 0; bottom: 10vh; z-index: 4; pointer-events: none;
+    overflow: hidden; white-space: nowrap;
+    background: repeating-linear-gradient(90deg, #ffd700 0 30px, #ff2a00 30px 60px);
+    border-top: 4px solid #ffd700; border-bottom: 4px solid #ffd700;
+    transform: rotate(-2deg) scale(1.05);
+    box-shadow: 0 0 30px rgba(255,200,0,.7);
+  }
+  body[data-theme=china] #ticker { display: block; }
+  #ticker .track {
+    display: inline-block; padding: 6px 0; animation: scroll 12s linear infinite;
+    font-family: 'ZCOOL KuaiLe', sans-serif; font-size: 26px; color: #fff;
+    -webkit-text-stroke: 1.5px #a00000; text-shadow: 3px 3px 0 #a00000;
+  }
+  @keyframes scroll { to { transform: translateX(-50%); } }
+
+  #hint {
+    position: fixed; left: 50%; bottom: 17vh; transform: translateX(-50%); z-index: 9;
+    padding: 10px 22px; border-radius: 999px; pointer-events: none;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; letter-spacing: .25em; font-size: 14px; color: #fff;
+    background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.35); backdrop-filter: blur(6px);
+    animation: blink 1s ease-in-out infinite; transition: opacity .4s;
+  }
+  #hint.hide { opacity: 0; animation: none; }
+  @keyframes blink { 50% { transform: translateX(-50%) scale(1.06); box-shadow: 0 0 25px rgba(255,255,255,.5); } }
+
+  #toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 9; opacity: 0; transition: opacity .3s;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; color: #fff; letter-spacing: .15em;
+    background: rgba(0,0,0,.5); padding: 8px 14px; border-radius: 8px;
+  }
+</style>
+</head>
+<body data-theme="eua">
+<canvas id="c"></canvas>
+<h1 id="title"><span class="txt">RHUAN</span> <span class="emoji">🥶</span></h1>
+
+<nav id="flags">
+  <button class="flag active" data-theme="eua" title="EUA"><svg id="flag-eua" viewBox="0 0 190 100"></svg><span>EUA</span></button>
+  <button class="flag" data-theme="china" title="China"><svg id="flag-china" viewBox="0 0 30 20"></svg><span>CHINA</span></button>
+</nav>
+
+<div id="ticker"><div class="track"></div></div>
+<div id="hud"><span id="trackName"></span><div id="bar"><div id="fill"></div></div></div>
+<div id="hint">🔊 CLIQUE EM QUALQUER LUGAR PRA SOLTAR O SOM</div>
+<div id="toast"></div>
+<audio id="audio" loop preload="auto"></audio>
+
+<script>
+// =====================================================================
+//  CONFIG DOS TEMAS
+// =====================================================================
+const THEMES = {
+  eua: {
+    img: 'assets/rhuan.png', song: 'assets/musica.mp3',
+    track: 'SIGMAMANE · Badass Phonk',
+    headFrac: 0.26, ringFrac: 0.36,
+    aura: '#d27bff', ring: '230,170,255', ringGlow: '#c04bff',
+    spec: [280, 80], wave: '80,230,255', shock: '210,120,255', shockGlow: '#ff2bd6', flash: '200,120,255',
+    dots: [280, 320, 190], sparkHues: [[290, 40], [30, 25]]
+  },
+  china: {
+    img: 'assets/rhuan-china.png', song: 'assets/musica-china.mp3',
+    track: '一剪梅 · Xue Hua Piao Piao — Pisadinha Remix',
+    headFrac: 0.30, ringFrac: 0.30,
+    aura: '#ffcc33', ring: '255,220,100', ringGlow: '#ff3b00',
+    spec: [0, 55], wave: '255,240,140', shock: '255,200,60', shockGlow: '#ff2200', flash: '255,210,80',
+    dots: [48, 35, 0], sparkHues: [[45, 15], [0, 15]]
+  }
+};
+let theme = 'eua', T = THEMES.eua;
+for (const k in THEMES) { const im = new Image(); im.src = THEMES[k].img; im.onload = () => { if (THEMES[k] === T) buildPortrait(); }; THEMES[k].image = im; }
+
+// =====================================================================
+//  CANVAS
+// =====================================================================
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const audio = document.getElementById('audio');
+const titleEl = document.getElementById('title');
+const fill = document.getElementById('fill');
+const hint = document.getElementById('hint');
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+let W = 0, H = 0;
+
+function resize() {
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  buildPortrait();
+}
+addEventListener('resize', resize);
+
+// ---------- Foto + silhueta (aura) ----------
+let portrait = null, silhouette = null, pW = 0, pH = 0;
+function buildPortrait() {
+  const img = T.image;
+  if (!img || !img.complete || !img.naturalWidth) return;
+  pH = Math.min(H * 0.74, W * 0.9 * img.naturalHeight / img.naturalWidth);
+  pW = pH * img.naturalWidth / img.naturalHeight;
+  if (pW < 2 || pH < 2) return;
+  const pc = document.createElement('canvas');
+  pc.width = pW * DPR; pc.height = pH * DPR;
+  const p = pc.getContext('2d');
+  p.scale(DPR, DPR);
+  p.drawImage(img, 0, 0, pW, pH);
+  p.globalCompositeOperation = 'destination-out';
+  const g = p.createLinearGradient(0, pH * 0.74, 0, pH);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+  p.fillStyle = g; p.fillRect(0, 0, pW, pH);
+  // aura já borrada (borrar a cada frame é caro)
+  const pad = 40 * DPR;
+  const flat = document.createElement('canvas');
+  flat.width = pc.width; flat.height = pc.height;
+  const f = flat.getContext('2d');
+  f.drawImage(pc, 0, 0);
+  f.globalCompositeOperation = 'source-in';
+  f.fillStyle = T.aura; f.fillRect(0, 0, flat.width, flat.height);
+  const sc = document.createElement('canvas');
+  sc.width = pc.width + pad * 2; sc.height = pc.height + pad * 2;
+  const s = sc.getContext('2d');
+  s.filter = `blur(${16 * DPR}px)`;
+  s.drawImage(flat, pad, pad); s.drawImage(flat, pad, pad);
+  sc.pad = pad / DPR;
+  // cópias coloridas pra separação RGB
+  const tint = (col) => {
+    const c = document.createElement('canvas'); c.width = pc.width; c.height = pc.height;
+    const g = c.getContext('2d'); g.drawImage(pc, 0, 0);
+    g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.75; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+    return c;
+  };
+  tintA = tint('#00e5ff'); tintB = tint('#ff1f8f');
+  portrait = pc; silhouette = sc;
+}
+let tintA = null, tintB = null;
+
+// =====================================================================
+//  BANDEIRAS (SVG da lateral + bandeira da China do fundo)
+// =====================================================================
+function starPts(cx, cy, r, rot) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = rot + i * Math.PI / 5, rr = i % 2 ? r * 0.382 : r;
+    pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+  }
+  return pts;
+}
+const CN_STARS = [[5, 5, 3, -Math.PI / 2], ...[[10, 2], [12, 4], [12, 7], [10, 9]].map(([x, y]) => [x, y, 1, Math.atan2(5 - y, 5 - x)])];
+(function buildFlagSvgs() {
+  let us = '';
+  for (let i = 0; i < 13; i++) us += `<rect y="${i * 100 / 13}" width="190" height="${100 / 13 + .2}" fill="${i % 2 ? '#fff' : '#b22234'}"/>`;
+  us += '<rect width="76" height="53.85" fill="#3c3b6e"/>';
+  for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++)
+    us += `<circle cx="${(r % 2 ? 12.6 : 6.3) + c * 12.6}" cy="${5.4 + r * 5.4}" r="2" fill="#fff"/>`;
+  document.getElementById('flag-eua').innerHTML = us;
+  let cn = '<rect width="30" height="20" fill="#de2910"/>';
+  for (const [x, y, r, rot] of CN_STARS) cn += `<polygon fill="#ffde00" points="${starPts(x, y, r, rot).map(p => p.join(',')).join(' ')}"/>`;
+  document.getElementById('flag-china').innerHTML = cn;
+})();
+
+const cnFlag = document.createElement('canvas');
+(function () {
+  cnFlag.width = 600; cnFlag.height = 400;
+  const g = cnFlag.getContext('2d'), u = 20;
+  g.fillStyle = '#de2910'; g.fillRect(0, 0, 600, 400);
+  g.fillStyle = '#ffde00';
+  for (const [x, y, r, rot] of CN_STARS) {
+    g.beginPath(); starPts(x * u, y * u, r * u, rot).forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.fill();
+  }
+})();
+
+// =====================================================================
+//  ÁUDIO: pré-análise das batidas (sincronia exata)
+// =====================================================================
+const analyses = {};
+async function analyseTrack(url) {
+  const data = await (await fetch(url)).arrayBuffer();
+  const SR = 22050;
+  const buf = await new OfflineAudioContext(1, 1, SR).decodeAudioData(data);
+  const off = new OfflineAudioContext(1, buf.length, SR);
+  const src = off.createBufferSource(); src.buffer = buf;
+  const lp1 = off.createBiquadFilter(); lp1.type = 'lowpass'; lp1.frequency.value = 150;
+  const lp2 = off.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 150;
+  src.connect(lp1); lp1.connect(lp2); lp2.connect(off.destination); src.start();
+  const d = (await off.startRendering()).getChannelData(0);
+
+  const HOP = 128, WIN = 512, n = Math.floor((d.length - WIN) / HOP);
+  const env = new Float32Array(n), lg = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let s = 0; const o = i * HOP;
+    for (let j = 0; j < WIN; j++) { const v = d[o + j]; s += v * v; }
+    env[i] = Math.sqrt(s / WIN);
+    lg[i] = Math.log10(env[i] + 1e-4);
+  }
+  // novidade = subida do envelope (ataque do grave)
+  const nov = new Float32Array(n);
+  for (let i = 4; i < n; i++) nov[i] = Math.max(0, lg[i] - lg[i - 4]);
+  // limiar adaptativo (média móvel ~0.6s)
+  const ps = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) ps[i + 1] = ps[i] + nov[i];
+  const sortedEnv = Float32Array.from(env).sort();
+  const envMax = sortedEnv[Math.floor(n * 0.99)] || 1;
+  const sortedNov = Float32Array.from(nov).sort();
+  const novRef = sortedNov[Math.floor(n * 0.995)] || 1;
+  const hopS = HOP / SR, R = Math.round(0.3 / hopS), L = Math.round(0.04 / hopS), GAP = 0.17;
+  const beats = [];
+  for (let i = R; i < n - R; i++) {
+    const v = nov[i];
+    const mean = (ps[i + R] - ps[i - R]) / (2 * R);
+    if (v < mean * 2.2 + novRef * 0.12) continue;
+    let isMax = true;
+    for (let j = i - L; j <= i + L; j++) if (nov[j] > v) { isMax = false; break; }
+    if (!isMax) continue;
+    if (env[Math.min(n - 1, i + 4)] < envMax * 0.12) continue;
+    const t = (i * HOP + WIN / 2) / SR - 0.01;
+    if (beats.length && t - beats[beats.length - 1].t < GAP) continue;
+    beats.push({ t, s: Math.min(1, Math.max(0.35, v / novRef)) });
+  }
+  const envN = new Float32Array(n);
+  for (let i = 0; i < n; i++) envN[i] = Math.min(1, env[i] / envMax);
+  return { beats, env: envN, hop: hopS };
+}
+(async () => {
+  for (const k of ['eua', 'china']) {
+    try { analyses[k] = await analyseTrack(THEMES[k].song); } catch (e) { console.warn('análise falhou', k, e); }
+  }
+})();
+
+// ---------- grafo de áudio ao vivo (espectro / onda) ----------
+let actx, analyser, freq, wave, started = false;
+function initAudio() {
+  if (actx) return;
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = actx.createMediaElementSource(audio);
+  analyser = actx.createAnalyser();
+  analyser.fftSize = 2048;
+  analyser.smoothingTimeConstant = 0.55;
+  analyser.minDecibels = -90; analyser.maxDecibels = -8;
+  src.connect(analyser); analyser.connect(actx.destination);
+  freq = new Uint8Array(analyser.frequencyBinCount);
+  wave = new Uint8Array(analyser.fftSize);
+}
+async function tryStart() {
+  if (started) return;
+  initAudio();
+  try { await actx.resume(); } catch (e) {}
+  try { await audio.play(); } catch (e) { hint.classList.remove('hide'); return; }
+  if (actx.state !== 'running') { audio.pause(); hint.classList.remove('hide'); return; }
+  started = true;
+  hint.classList.add('hide');
+}
+audio.src = T.song;
+addEventListener('load', tryStart);
+['pointerdown', 'touchstart'].forEach(ev => addEventListener(ev, () => { if (!started) tryStart(); }, { passive: true }));
+
+// ---------- relógio da música (suavizado) ----------
+let clkCT = -1, clkNow = 0, nudge = 0;
+function songTime(now) {
+  const ct = audio.currentTime;
+  if (audio.paused) { clkCT = ct; clkNow = now; return ct; }
+  if (ct !== clkCT) { clkCT = ct; clkNow = now; }
+  return clkCT + (now - clkNow) / 1000;
+}
+
+// ---------- teclas ----------
+const toastEl = document.getElementById('toast'); let toastTimer;
+function toast(msg) { toastEl.textContent = msg; toastEl.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.style.opacity = 0, 1200); }
+addEventListener('keydown', e => {
+  if (!started) { tryStart(); return; }
+  if (e.code === 'Space') { e.preventDefault(); audio.paused ? (actx.resume(), audio.play()) : audio.pause(); }
+  if (e.code === 'ArrowRight') { nudge += 0.01; toast(`SINCRONIA ${Math.round(nudge * 1000)}ms`); }
+  if (e.code === 'ArrowLeft') { nudge -= 0.01; toast(`SINCRONIA ${Math.round(nudge * 1000)}ms`); }
+});
+
+// =====================================================================
+//  ESTADO DE ENERGIA / BATIDA
+// =====================================================================
+let bass = 0, mid = 0, high = 0, kick = 0, shake = 0, flash = 0, hue = 0;
+let ptr = 0, lastBeat = null, prevT = 0, idleBeat = 0;
+function avg(a, from, to) { let s = 0; for (let i = from; i < to; i++) s += a[i]; return s / (to - from) / 255; }
+function lowerBound(arr, t) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; arr[m].t < t ? lo = m + 1 : hi = m; } return lo; }
+
+function updateAudio(now) {
+  if (analyser) {
+    analyser.getByteFrequencyData(freq);
+    analyser.getByteTimeDomainData(wave);
+    mid = avg(freq, 8, 90); high = avg(freq, 90, 400);
+  }
+  if (!started || audio.paused) {
+    // modo de espera: batidas "fake" pra página já ficar viva
+    bass = 0.25 + Math.sin(now / 300) * 0.1;
+    if (now - idleBeat > 650) { idleBeat = now; onBeat(0.45); }
+    kick = Math.max(0, kick * 0.9);
+    if (!analyser) { mid = bass * .5; high = bass * .3; }
+    return;
+  }
+  const lat = actx.outputLatency || actx.baseLatency || 0;
+  const t = songTime(now) - lat + 0.016 + nudge;
+  const A = analyses[theme];
+  if (A) {
+    if (t < prevT - 0.05 || t > prevT + 1) { ptr = lowerBound(A.beats, t); lastBeat = null; }
+    while (ptr < A.beats.length && A.beats[ptr].t <= t) {
+      const b = A.beats[ptr++];
+      if (t - b.t < 0.12) onBeat(b.s);
+      lastBeat = b;
+    }
+    kick = lastBeat && t >= lastBeat.t ? lastBeat.s * Math.exp(-(t - lastBeat.t) / 0.13) : 0;
+    bass = A.env[Math.max(0, Math.min(A.env.length - 1, Math.floor(t / A.hop)))];
+  } else if (freq) {
+    bass = avg(freq, 1, 8); kick *= 0.88;
+  }
+  prevT = t;
+}
+
+// =====================================================================
+//  CORPO DO RHUAN (física de mola)
+// =====================================================================
+const B = { s: 1, sv: 0, y: 0, yv: 0, r: 0, rv: 0, side: 1 };
+function updateBody(dt) {
+  const target = 1 + bass * 0.07;
+  B.sv += (-(B.s - target) * 320 - B.sv * 13) * dt; B.s += B.sv * dt;
+  B.yv += (-B.y * 260 - B.yv * 11) * dt; B.y += B.yv * dt;
+  B.rv += (-B.r * 200 - B.rv * 9) * dt; B.r += B.rv * dt;
+}
+
+function onBeat(s) {
+  kick = Math.max(kick, s);
+  B.sv += 2.8 * s;
+  B.yv -= H * 1.15 * s;
+  B.rv += B.side * 1.7 * s; B.side *= -1;
+  shake = 8 + s * 16;
+  flash = 0.25 + s * 0.2;
+  rings.push({ r: ringR(), a: 1, w: 5 + s * 10 });
+  if (rings.length > 8) rings.shift();
+  for (let i = 0; i < 30 + s * 50; i++) spawnSpark(true);
+  if (s > 0.7 && Math.random() < 0.5) bolts.push(makeBolt());
+  titleEl.style.setProperty('--tilt', (B.side * (3 + Math.random() * 4)) + 'deg');
+  if (theme === 'china') {
+    for (const l of lanterns) l.av += (Math.random() - .5) * 2.4 * s;
+    if (s > 0.5 || Math.random() < 0.3) firework();
+  }
+}
+
+// =====================================================================
+//  LAYOUT
+// =====================================================================
+function imgBottom() { return H * 1.02; }
+function center() { return { x: W / 2, y: imgBottom() - pH * (1 - T.headFrac) + B.y * 0.6 }; }
+function ringR() { return Math.min(pH * T.ringFrac, W * 0.34); }
+
+// =====================================================================
+//  PARTÍCULAS
+// =====================================================================
+const bg = [], flames = [], sparks = [], rings = [], bolts = [], fw = [], emos = [];
+function newBg(init) {
+  return { x: Math.random() * W, y: init ? Math.random() * H : H + 10, r: Math.random() * 2.2 + 0.4,
+    v: Math.random() * 0.8 + 0.3, drift: Math.random() * 0.6 - 0.3, ph: Math.random() * 6.28,
+    k: Math.random() < 0.7 ? 0 : (Math.random() < .5 ? 1 : 2) };
+}
+
+function spawnFlame(intensity) {
+  const c = center(), R = ringR() * (1 + kick * 0.08);
+  const a = Math.random() * Math.PI * 2;
+  const up = -Math.sin(a) > -0.2 ? 1 : 0.6;
+  flames.push({
+    x: c.x + Math.cos(a) * R, y: c.y + Math.sin(a) * R,
+    vx: Math.cos(a) * (0.6 + intensity * 2.2) + (Math.random() - .5) * .8,
+    vy: Math.sin(a) * (0.6 + intensity * 2.2) - (1.4 + intensity * 3.5) * up,
+    life: 1, decay: 0.014 + Math.random() * 0.02, s: (18 + Math.random() * 26) * (0.7 + intensity * 0.9)
+  });
+}
+function spawnSpark(burst) {
+  const c = center(), R = ringR();
+  const a = Math.random() * Math.PI * 2;
+  const sp = burst ? 4 + Math.random() * 10 : 1 + Math.random() * 3;
+  const [h0, hr] = T.sparkHues[Math.random() < .5 ? 0 : 1];
+  sparks.push({ x: c.x + Math.cos(a) * R, y: c.y + Math.sin(a) * R, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1,
+    life: 1, decay: 0.008 + Math.random() * 0.02, hue: h0 + Math.random() * hr });
+  if (sparks.length > 700) sparks.shift();
+}
+function makeBolt() {
+  const c = center(), R = ringR();
+  const a = Math.random() * Math.PI * 2, len = R * (0.8 + Math.random() * 1.2);
+  const pts = []; let x = c.x + Math.cos(a) * R, y = c.y + Math.sin(a) * R;
+  for (let i = 0; i <= 12; i++) {
+    pts.push([x, y]);
+    const aa = a + (Math.random() - .5) * 1.2;
+    x += Math.cos(aa) * len / 12; y += Math.sin(aa) * len / 12;
+  }
+  return { pts, a: 1 };
+}
+
+// ---------- coisas da China ----------
+const EMOJIS = ['🧧', '🥟', '🐉', '🐼', '🏮', '🍜', '🥢', '🀄', '🧨', '🎋', '🍚', '🍵', '🐲', '💰', '🎆', '福', '福', '🥮'];
+const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+// emojis pré-renderizados (fillText a cada frame é MUITO lento)
+const sprites = {};
+function sprite(ch) {
+  if (sprites[ch]) return sprites[ch];
+  const S = 128, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (ch === '福') {
+    g.font = `110px "Ma Shan Zheng", serif`;
+    g.fillStyle = '#ffd700'; g.strokeStyle = '#8b0000'; g.lineWidth = 6;
+    g.shadowColor = '#ffd700'; g.shadowBlur = 14;
+    g.strokeText(ch, S / 2, S / 2 + 6); g.fillText(ch, S / 2, S / 2 + 6);
+  } else {
+    g.font = `96px ${EMOJI_FONT}`;
+    g.fillText(ch, S / 2, S / 2 + 6);
+  }
+  // só guarda depois que as fontes carregaram (senão fica glifo errado)
+  if (document.fonts.status === 'loaded') sprites[ch] = c;
+  return c;
+}
+document.fonts.load('110px "Ma Shan Zheng"', '福').then(() => { delete sprites['福']; });
+function drawSprite(ch, size) { ctx.drawImage(sprite(ch), -size / 2, -size / 2, size, size); }
+function newEmo(init) {
+  return { ch: EMOJIS[Math.floor(Math.random() * EMOJIS.length)], x: Math.random() * W, y: init ? Math.random() * H : H + 60,
+    v: 0.6 + Math.random() * 1.2, rot: Math.random() * 6.28, vr: (Math.random() - .5) * 0.05,
+    size: 22 + Math.random() * 30, ph: Math.random() * 6.28 };
+}
+const lanterns = [0.13, 0.27, 0.73, 0.87].map((x, i) => ({ x, len: [0.1, 0.2, 0.2, 0.1][i], ang: 0, av: (Math.random() - .5) }));
+
+function firework() {
+  const x = W * (0.12 + Math.random() * 0.76), y = H * (0.08 + Math.random() * 0.38);
+  const cols = ['#ffd700', '#ff3b30', '#fff3b0', '#ff8c00', '#ffffff'];
+  const col = cols[Math.floor(Math.random() * cols.length)];
+  for (let i = 0; i < 70; i++) {
+    const a = Math.random() * 6.283, sp = 2 + Math.random() * 6;
+    fw.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.01 + Math.random() * 0.012, c: Math.random() < .7 ? col : cols[Math.floor(Math.random() * cols.length)] });
+  }
+  if (fw.length > 1400) fw.splice(0, fw.length - 1400);
+}
+
+const dragonTrail = [];
+
+// =====================================================================
+//  RENDER — fundos
+// =====================================================================
+function drawBgEUA(t) {
+  const c = center();
+  const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, Math.max(W, H) * 0.8);
+  g.addColorStop(0, `hsl(${275 + Math.sin(t / 4000) * 10}, 85%, ${16 + kick * 10}%)`);
+  g.addColorStop(0.45, '#2a0650'); g.addColorStop(1, '#07000f');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.globalAlpha = 0.18 + kick * 0.25; ctx.strokeStyle = '#b14bff'; ctx.lineWidth = 1;
+  const horizon = H * 0.78, off = (t / 18) % 40;
+  for (let i = 0; i < 14; i++) {
+    const y = horizon + Math.pow((i * 40 + off) / 560, 2) * (H - horizon) * 1.4;
+    if (y > H) break;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  for (let i = -14; i <= 14; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * 30, horizon); ctx.lineTo(W / 2 + i * 220, H); ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawBgChina(t) {
+  const c = center();
+  const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, Math.max(W, H) * 0.8);
+  g.addColorStop(0, `hsl(0, 100%, ${36 + kick * 12}%)`);
+  g.addColorStop(0.5, '#8a0000'); g.addColorStop(1, '#2a0000');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // bandeira tremulando no fundo
+  const fh = Math.min(H * 0.82, W * 0.8 / 1.5), fwid = fh * 1.5;
+  const x0 = W / 2 - fwid / 2 + 30, y0 = H * 0.1;
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  const step = 6;
+  for (let sx = 0; sx < fwid; sx += step) {
+    const k = sx / fwid, ph = sx * 0.011 - t * 0.005;
+    const amp = (10 + bass * 26 + kick * 30) * k;
+    const dy = Math.sin(ph) * amp;
+    ctx.drawImage(cnFlag, k * 600, 0, 600 * step / fwid + 1, 400, x0 + sx, y0 + dy, step + 1, fh);
+    const sh = Math.cos(ph) * 0.22 * (k + 0.2);
+    ctx.fillStyle = sh > 0 ? `rgba(255,255,255,${sh * .5})` : `rgba(0,0,0,${-sh})`;
+    ctx.fillRect(x0 + sx, y0 + dy, step + 1, fh);
+  }
+  ctx.globalAlpha = 1;
+  // mastro dourado
+  const pg = ctx.createLinearGradient(x0 - 14, 0, x0, 0);
+  pg.addColorStop(0, '#a87400'); pg.addColorStop(.5, '#ffe680'); pg.addColorStop(1, '#a87400');
+  ctx.fillStyle = pg; ctx.fillRect(x0 - 14, y0 - 20, 12, H);
+  ctx.fillStyle = '#ffd700'; ctx.shadowColor = '#ffd700'; ctx.shadowBlur = 20;
+  ctx.beginPath(); ctx.arc(x0 - 8, y0 - 24, 12, 0, 6.283); ctx.fill();
+  ctx.restore();
+
+  // raios de sol girando (brega total)
+  ctx.save();
+  ctx.translate(c.x, c.y); ctx.rotate(t / 3000);
+  ctx.globalCompositeOperation = 'lighter';
+  const N = 18, Rr = Math.max(W, H);
+  for (let i = 0; i < N; i++) {
+    ctx.fillStyle = i % 2 ? `rgba(255,215,0,${0.06 + kick * 0.1})` : `rgba(255,80,0,${0.04 + kick * 0.05})`;
+    const a = i / N * 6.283;
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * Rr, Math.sin(a) * Rr);
+    ctx.lineTo(Math.cos(a + 6.283 / N / 2) * Rr, Math.sin(a + 6.283 / N / 2) * Rr);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBgParticles(t) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const speed = 1 + bass * 3 + kick * 6;
+  for (let i = bg.length - 1; i >= 0; i--) {
+    const p = bg[i];
+    p.y -= p.v * speed; p.x += p.drift + Math.sin(t / 900 + p.ph) * 0.3;
+    if (p.y < -10) { bg[i] = newBg(false); continue; }
+    const r = p.r * (1 + high * 2.5), hh = T.dots[p.k];
+    ctx.fillStyle = `hsla(${hh}, 100%, 70%, ${0.35 + high * 0.6})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283); ctx.fill();
+    if (speed > 3) { ctx.fillStyle = `hsla(${hh}, 100%, 70%, .12)`; ctx.fillRect(p.x - r * .5, p.y, r, p.v * speed * 4); }
+  }
+  ctx.restore();
+}
+
+function drawEmojis(t) {
+  const speed = 1 + bass * 2 + kick * 5;
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = 0; i < emos.length; i++) {
+    const e = emos[i];
+    e.y -= e.v * speed; e.rot += e.vr * (1 + kick * 4);
+    e.x += Math.sin(t / 700 + e.ph) * 0.6;
+    if (e.y < -60) { emos[i] = newEmo(false); continue; }
+    const s = e.size * (1 + kick * 0.35);
+    ctx.save();
+    ctx.translate(e.x, e.y); ctx.rotate(e.rot);
+    drawSprite(e.ch, s * 1.35);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawDragon(t) {
+  const sp = t * 0.00055;
+  const hx = W / 2 + Math.cos(sp) * W * 0.44;
+  const hy = H * 0.42 + Math.sin(sp * 2) * H * 0.26 + Math.sin(t / 160) * 6;
+  dragonTrail.unshift([hx, hy]);
+  if (dragonTrail.length > 500) dragonTrail.pop();
+  const R0 = Math.min(W, H) * 0.032 * (1 + kick * 0.25), N = 36, spacing = R0 * 0.75;
+  const segs = []; let acc = 0, need = spacing;
+  for (let i = 1; i < dragonTrail.length && segs.length < N; i++) {
+    const [ax, ay] = dragonTrail[i - 1], [bx, by] = dragonTrail[i];
+    acc += Math.hypot(bx - ax, by - ay);
+    if (acc >= need) { segs.push([bx, by]); need += spacing; }
+  }
+  ctx.save();
+  for (let i = segs.length - 1; i >= 0; i--) {
+    const [x, y] = segs[i], k = 1 - i / N;
+    const r = R0 * (0.3 + 0.7 * k) * (1 + Math.sin(t / 90 - i * 0.6) * 0.08);
+    ctx.fillStyle = i % 2 ? '#ffcc00' : '#e60000';
+    ctx.strokeStyle = i % 2 ? '#b30000' : '#ffd700'; ctx.lineWidth = 3;
+    ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); ctx.stroke();
+    if (i % 3 === 0) { // espinhos
+      ctx.fillStyle = '#ffd700';
+      ctx.beginPath(); ctx.moveTo(x - r * .4, y - r * .8); ctx.lineTo(x, y - r * 1.6); ctx.lineTo(x + r * .4, y - r * .8); ctx.fill();
+    }
+  }
+  ctx.shadowBlur = 0;
+  ctx.translate(hx, hy); ctx.rotate(Math.sin(t / 200) * 0.15);
+  drawSprite('🐲', R0 * 4.8);
+  ctx.restore();
+}
+
+function drawFireworks() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (let i = fw.length - 1; i >= 0; i--) {
+    const p = fw[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.vx *= 0.98; p.vy *= 0.98; p.life -= p.decay;
+    if (p.life <= 0) { fw.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life; ctx.strokeStyle = p.c; ctx.lineWidth = 2.5 * p.life + .5;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 3, p.y - p.vy * 3); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawLanterns(dt, t) {
+  ctx.save();
+  for (const l of lanterns) {
+    l.av += (-l.ang * 9 - l.av * 0.9) * dt; l.ang += l.av * dt;
+    const ax = W * l.x, len = H * l.len, sz = Math.min(W, H) * 0.055 * (1 + kick * 0.12);
+    ctx.save();
+    ctx.translate(ax, -5); ctx.rotate(l.ang);
+    ctx.strokeStyle = '#3a1a00'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, len); ctx.stroke();
+    ctx.translate(0, len + sz);
+    ctx.shadowColor = '#ff7b00'; ctx.shadowBlur = 30 + kick * 40;
+    const g = ctx.createRadialGradient(-sz * .3, -sz * .3, sz * .1, 0, 0, sz * 1.3);
+    g.addColorStop(0, '#ffb347'); g.addColorStop(.5, '#ff1a1a'); g.addColorStop(1, '#8b0000');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(0, 0, sz * 1.15, sz, 0, 0, 6.283); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,215,0,.7)'; ctx.lineWidth = 1.5;
+    for (const k of [-.66, -.33, 0, .33, .66]) { ctx.beginPath(); ctx.ellipse(0, 0, sz * 1.15 * Math.abs(k) + .1, sz, 0, 0, 6.283); ctx.stroke(); }
+    ctx.fillStyle = '#ffd700';
+    ctx.fillRect(-sz * .5, -sz - 6, sz, 8); ctx.fillRect(-sz * .5, sz - 2, sz, 8);
+    drawSprite('福', sz * 1.2);
+    ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 2;
+    for (let i = -3; i <= 3; i++) {
+      ctx.beginPath(); ctx.moveTo(i * 3, sz + 6);
+      ctx.lineTo(i * 3 + Math.sin(t / 200 + i) * 3, sz + 6 + sz * 0.9); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawPandas(t) {
+  const s = Math.min(W, H) * 0.11;
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [[W * 0.1, 1], [W * 0.9, -1]].forEach(([x, dir], i) => {
+    const y = H * 0.68 - kick * s * 0.6 - Math.abs(Math.sin(t / 260 + i)) * 10;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(B.side * dir * (0.15 + kick * 0.4));
+    ctx.scale(1 + kick * .15, 1 - kick * .1);
+    drawSprite('🐼', s * 1.35);
+    ctx.translate(dir * s * .55, s * .2);
+    drawSprite('🧨', s * .7);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+// =====================================================================
+//  RENDER — centro
+// =====================================================================
+function flameColor(L) {
+  if (theme === 'china') {
+    if (L > 0.7) return [52, 80];
+    if (L > 0.4) return [25 + (L - .4) * 60, 58];
+    return [0, 48];
+  }
+  if (L > 0.7) return [45, 75];
+  if (L > 0.45) return [20 + (L - .45) * 100, 55];
+  return [290 + (0.45 - L) * 60, 55];
+}
+function drawFlames() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = flames.length - 1; i >= 0; i--) {
+    const f = flames[i];
+    f.x += f.vx; f.y += f.vy; f.vy -= 0.06; f.vx *= 0.97; f.life -= f.decay;
+    if (f.life <= 0) { flames.splice(i, 1); continue; }
+    const L = f.life, s = f.s * (0.4 + L * 0.8), [h, light] = flameColor(L);
+    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, s);
+    g.addColorStop(0, `hsla(${h}, 100%, ${light}%, ${L * 0.34})`);
+    g.addColorStop(1, `hsla(${h}, 100%, 50%, 0)`);
+    ctx.fillStyle = g; ctx.fillRect(f.x - s, f.y - s, s * 2, s * 2);
+  }
+  ctx.restore();
+}
+function drawSparks() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+    s.x += s.vx; s.y += s.vy; s.vy += 0.05; s.vx *= 0.985; s.vy *= 0.985; s.life -= s.decay;
+    if (s.life <= 0 || s.y > H + 20) { sparks.splice(i, 1); continue; }
+    ctx.strokeStyle = `hsla(${s.hue}, 100%, 70%, ${s.life})`; ctx.lineWidth = 2 * s.life + 0.5;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 3, s.y - s.vy * 3); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawSpectrum(t) {
+  const c = center(), R = ringR() * (1 + kick * 0.08), N = 120;
+  ctx.save();
+  ctx.translate(c.x, c.y); ctx.rotate(t / 9000);
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  const bw = Math.max(2, (2 * Math.PI * R / N) * 0.55);
+  for (let i = 0; i < N; i++) {
+    const k = i < N / 2 ? i : N - 1 - i;
+    let v = freq && started ? freq[Math.floor(Math.pow(k / (N / 2), 1.6) * 330) + 2] / 255
+                            : 0.2 + 0.15 * Math.sin(t / 200 + k * 0.4) + kick * .3;
+    v = Math.pow(Math.max(0, v), 1.5);
+    const len = 6 + v * R * 0.9, a = (i / N) * Math.PI * 2 - Math.PI / 2;
+    const hh = T.spec[0] + (k / (N / 2)) * T.spec[1] + hue;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    ctx.beginPath();
+    ctx.moveTo(ca * (R + 4), sa * (R + 4));
+    ctx.lineTo(ca * (R + 4 + len), sa * (R + 4 + len));
+    ctx.strokeStyle = `hsla(${hh}, 100%, 60%, ${0.12 + v * 0.2})`; ctx.lineWidth = bw * 3; ctx.stroke(); // brilho
+    ctx.strokeStyle = `hsla(${hh}, 100%, ${55 + v * 25}%, ${0.55 + v * 0.45})`; ctx.lineWidth = bw; ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = `rgba(${T.ring},${0.6 + kick * 0.4})`; ctx.lineWidth = 3 + kick * 6;
+  ctx.shadowColor = T.ringGlow; ctx.shadowBlur = 30 + kick * 40;
+  ctx.beginPath(); ctx.arc(c.x, c.y, R, 0, 6.283); ctx.stroke();
+  if (wave && started) {
+    ctx.strokeStyle = `rgba(${T.wave},.75)`; ctx.lineWidth = 2; ctx.shadowColor = `rgb(${T.wave})`; ctx.shadowBlur = 15;
+    ctx.beginPath();
+    for (let i = 0, M = 256; i <= M; i++) {
+      const w = (wave[(i * 4) % wave.length] - 128) / 128, rr = R * 0.92 + w * R * 0.3, a = (i / M) * Math.PI * 2;
+      const x = c.x + Math.cos(a) * rr, y = c.y + Math.sin(a) * rr;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawRings() {
+  const c = center();
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i];
+    r.r += 9 + r.a * 7; r.a -= 0.028;
+    if (r.a <= 0) { rings.splice(i, 1); continue; }
+    ctx.strokeStyle = `rgba(${T.shock},${r.a})`; ctx.lineWidth = r.w * r.a;
+    ctx.shadowColor = T.shockGlow; ctx.shadowBlur = 25;
+    ctx.beginPath(); ctx.arc(c.x, c.y, r.r, 0, 6.283); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawBolts() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = bolts.length - 1; i >= 0; i--) {
+    const b = bolts[i];
+    b.a -= 0.07;
+    if (b.a <= 0) { bolts.splice(i, 1); continue; }
+    for (const [lw, col] of [[7, `rgba(${T.shock},${b.a * .5})`], [2, `rgba(255,255,255,${b.a})`]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.shadowColor = T.ringGlow; ctx.shadowBlur = 25;
+      ctx.beginPath();
+      b.pts.forEach(([x, y], j) => { const jx = (Math.random() - .5) * 4, jy = (Math.random() - .5) * 4; j ? ctx.lineTo(x + jx, y + jy) : ctx.moveTo(x, y); });
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawPortrait(t) {
+  if (!portrait) return;
+  const sway = Math.sin(t / 420) * 0.025 + Math.sin(t / 170) * bass * 0.02;
+  const stretch = Math.max(-0.08, Math.min(0.08, -B.yv / H * 0.05));
+  const sx = B.s * (1 - stretch * 0.6), sy = B.s * (1 + stretch);
+  const w = pW * sx, h = pH * sy;
+  ctx.save();
+  ctx.translate(W / 2 + Math.sin(t / 650) * 10, imgBottom() + B.y);
+  ctx.rotate(B.r + sway);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = Math.min(1, 0.6 + kick * 0.5);
+  const pd = silhouette.pad * sx, ag = 1 + kick * 0.06;
+  ctx.drawImage(silhouette, (-w / 2 - pd) * ag, (-h - pd) * ag, (w + pd * 2) * ag, (h + pd * 2) * ag);
+  ctx.globalCompositeOperation = 'source-over';
+  if (kick > 0.15) {
+    const o = kick * 18;
+    ctx.globalAlpha = kick * 0.55;
+    ctx.drawImage(tintA, -w / 2 - o, -h, w, h);
+    ctx.drawImage(tintB, -w / 2 + o, -h, w, h);
+  }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.drawImage(portrait, -w / 2, -h, w, h);
+  ctx.restore();
+}
+function drawVignette() {
+  const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, theme === 'china' ? 'rgba(40,0,0,.55)' : 'rgba(0,0,0,.65)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (flash > 0.01) { ctx.fillStyle = `rgba(${T.flash},${flash * 0.35})`; ctx.fillRect(0, 0, W, H); flash *= 0.82; }
+}
+
+// =====================================================================
+//  LOOP
+// =====================================================================
+let lastNow = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
+  updateAudio(now);
+  updateBody(dt);
+  hue = Math.sin(now / 3000) * 15;
+
+  const intensity = Math.min(1, bass * 0.45 + kick * 0.7);
+  const nFlames = Math.floor(4 + intensity * 9 + kick * 14);
+  for (let i = 0; i < nFlames && flames.length < 700; i++) spawnFlame(intensity);
+  if (Math.random() < 0.3 + high * 2) spawnSpark(false);
+
+  shake *= 0.85;
+  ctx.save();
+  if (shake > 0.3) ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+  if (theme === 'china') {
+    drawBgChina(now);
+    drawBgParticles(now);
+    drawFireworks();
+    drawDragon(now);
+    drawEmojis(now);
+  } else {
+    drawBgEUA(now);
+    drawBgParticles(now);
+  }
+  drawRings();
+  drawFlames();
+  drawSpectrum(now);
+  drawBolts();
+  drawPortrait(now);
+  drawSparks();
+  if (theme === 'china') { drawLanterns(dt, now); drawPandas(now); }
+  ctx.restore();
+  drawVignette();
+
+  titleEl.style.setProperty('--kick', kick.toFixed(3));
+  if (audio.duration) fill.style.width = (audio.currentTime / audio.duration * 100) + '%';
+  requestAnimationFrame(frame);
+}
+
+// =====================================================================
+//  TROCA DE TEMA
+// =====================================================================
+const trackName = document.getElementById('trackName');
+const tickerTrack = document.querySelector('#ticker .track');
+tickerTrack.textContent = ' ★ 福 ★ 一剪梅 PISADINHA REMIX ★ 中国 ★ RHUAN 🥶 ★ 福 ★ 🐉 ★ 🏮'.repeat(4);
+trackName.textContent = T.track;
+
+function setTheme(name) {
+  if (name === theme) return;
+  theme = name; T = THEMES[name];
+  document.body.dataset.theme = name;
+  document.querySelectorAll('.flag').forEach(f => f.classList.toggle('active', f.dataset.theme === name));
+  trackName.textContent = T.track;
+  buildPortrait();
+  ptr = 0; lastBeat = null; prevT = 0; clkCT = -1;
+  flames.length = 0; sparks.length = 0; fw.length = 0;
+  audio.src = T.song;
+  if (started) audio.play().catch(() => {});
+  flash = 1; onBeat(1);
+}
+document.querySelectorAll('.flag').forEach(f => f.addEventListener('click', () => { setTheme(f.dataset.theme); tryStart(); }));
+
+resize();
+for (let i = 0; i < 260; i++) bg.push(newBg(true));
+for (let i = 0; i < 38; i++) emos.push(newEmo(true));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
