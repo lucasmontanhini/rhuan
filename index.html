@@ -137,13 +137,13 @@
   }
 </style>
 </head>
-<body data-theme="eua">
+<body data-theme="china">
 <canvas id="c"></canvas>
 <h1 id="title"><span class="txt">RHUAN</span> <span class="emoji">🥶</span></h1>
 
 <nav id="flags">
-  <button class="flag active" data-theme="eua" title="EUA"><svg id="flag-eua" viewBox="0 0 190 100"></svg><span>EUA</span></button>
-  <button class="flag" data-theme="china" title="China"><svg id="flag-china" viewBox="0 0 30 20"></svg><span>CHINA</span></button>
+  <button class="flag" data-theme="eua" title="EUA"><svg id="flag-eua" viewBox="0 0 190 100"></svg><span>EUA</span></button>
+  <button class="flag active" data-theme="china" title="China"><svg id="flag-china" viewBox="0 0 30 20"></svg><span>CHINA</span></button>
   <button class="flag" data-theme="brasil" title="Brasil"><svg id="flag-brasil" viewBox="0 0 100 70"></svg><span>BRASIL</span></button>
 </nav>
 
@@ -189,7 +189,7 @@ const TICKERS = {
   china: ' ★ 福 ★ 一剪梅 PISADINHA REMIX ★ 中国 ★ RHUAN 🥶 ★ 福 ★ 🐉 ★ 🏮',
   brasil: ' ⚽ BAILE DO RHUAN 🥶 ⚽ TOMA TAPÃO 🔊 PARADÃO LIGADO 🔥 DJ MARKIM WF 💸 BRASIL 💚💛'
 };
-let theme = 'eua', T = THEMES.eua;
+let theme = 'china', T = THEMES.china;
 for (const k in THEMES) { const im = new Image(); im.src = THEMES[k].img; im.onload = () => { if (THEMES[k] === T) buildPortrait(); }; THEMES[k].image = im; }
 
 // =====================================================================
@@ -1059,6 +1059,7 @@ function frame(now) {
 const trackName = document.getElementById('trackName');
 const tickerTrack = document.querySelector('#ticker .track');
 trackName.textContent = T.track;
+if (TICKERS[theme]) tickerTrack.textContent = TICKERS[theme].repeat(4);
 
 function setTheme(name) {
   if (name === theme) return;
